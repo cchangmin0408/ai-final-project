@@ -1,3 +1,4 @@
+import csv
 import re
 
 import config
@@ -69,3 +70,31 @@ def test_main_analyzes_the_selected_delivery_order_csv(capsys):
     assert re.search(r"중식\s+780,506 원", output)
     assert "80,000 원" in output
     assert "전체 평균: 28296.4 원" in output
+
+
+def test_export_writes_sorted_csv_summary_and_handles_empty_data(tmp_path):
+    rows = [
+        ("2026-03-01", "분식", 100),
+        ("2026-03-02", "치킨", 50),
+        ("2026-03-03", "분식", 100),
+    ]
+    output_path = tmp_path / "summary.csv"
+
+    main.내보내기(rows, config.설정(), output_path)
+
+    with output_path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        summary = list(reader)
+
+    assert reader.fieldnames == ["분류", "합계", "건수", "최댓값"]
+    assert summary == [
+        {"분류": "분식", "합계": "200", "건수": "2", "최댓값": "100"},
+        {"분류": "치킨", "합계": "50", "건수": "1", "최댓값": "50"},
+    ]
+
+    empty_path = tmp_path / "empty.csv"
+    main.내보내기([], config.설정(), empty_path)
+    with empty_path.open(encoding="utf-8-sig", newline="") as stream:
+        empty_reader = csv.DictReader(stream)
+        assert empty_reader.fieldnames == ["분류", "합계", "건수", "최댓값"]
+        assert list(empty_reader) == []

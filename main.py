@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+from pathlib import Path
 
 import config
 
@@ -94,6 +95,25 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 내보내기(남김, 설정, 경로=None):
+    """분류별 집계 결과를 UTF-8 CSV 파일로 저장한다."""
+    데이터파일 = Path(__file__).resolve().parent / 설정["파일"]
+    저장경로 = Path(경로) if 경로 is not None else 데이터파일.with_name(
+        데이터파일.stem + "_요약.csv"
+    )
+    집계 = 집계하기(남김)
+
+    with 저장경로.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["분류", "합계", "건수", "최댓값"])
+        for 분류 in sorted(집계, key=lambda k: -집계[k]["합계"]):
+            항목 = 집계[분류]
+            writer.writerow(
+                [분류, 항목["합계"], 항목["건수"], 항목["최댓값"]]
+            )
+    return 저장경로
+
+
 def main():
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -108,6 +128,8 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+    저장경로 = 내보내기(남김, 설정)
+    print("요약 CSV 저장: %s" % 저장경로.name)
 
 
 if __name__ == "__main__":

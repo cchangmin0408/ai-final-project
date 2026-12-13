@@ -1,3 +1,4 @@
 __pycache__/
 .pytest_cache/
 /배달주문_요약.csv
+/data/*_요약.csv
